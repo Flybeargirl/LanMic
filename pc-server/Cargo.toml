@@ -1,0 +1,23 @@
+[package]
+name = "lanmic-server"
+version = "1.0.0"
+edition = "2021"
+description = "Lightweight zero-pairing LAN wireless microphone server for Windows"
+
+[dependencies]
+cpal = "0.15"
+ringbuf = "0.4"
+tray-icon = "0.19"
+tao = "0.30"
+image = { version = "0.25", default-features = false, features = ["png"] }
+winreg = "0.52"
+hostname = "0.4"
+
+[build-dependencies]
+winres = "0.1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true

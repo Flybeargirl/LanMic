@@ -754,6 +754,38 @@ class MainActivity : Activity() {
                 ).apply { bottomMargin = dp(10) })
             }
 
+            // 一键静音 vs 点击停止 说明卡片
+            val muteCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                isForceDarkAllowed = false
+                setPadding(dp(15), dp(13), dp(15), dp(13))
+                background = ThemedSheet.roundedCard(
+                    this@MainActivity,
+                    ThemedSheet.withAlpha(currentTheme.accent, if (currentTheme.isLight) 16 else 24),
+                    ThemedSheet.withAlpha(currentTheme.accent, 110),
+                    radiusDp = 14,
+                    strokeDp = 1
+                )
+            }
+            muteCard.addView(TextView(this).apply {
+                text = "收音中：一键静音 与 点击停止 的区别"
+                textSize = 13.5f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                setTextColor(currentTheme.accent)
+            })
+            muteCard.addView(TextView(this).apply {
+                text = "• 一键静音：保持后台连接与心跳，仅暂停音频发送，恢复收音几乎无延迟，适合会议 / 连麦临时闭麦。\n" +
+                       "• 点击停止：彻底断开并释放麦克风硬件，恢复待机省电，适合语音输入结束后使用。\n" +
+                       "• 应用切至后台或息屏后仍可持续收音；建议在基础设置中放行「电池优化白名单」，锁定后台运行更稳。"
+                textSize = 12f
+                setLineSpacing(dp(4).toFloat(), 1f)
+                setTextColor(currentTheme.textSecondary)
+                setPadding(0, dp(5), 0, 0)
+            })
+            body.addView(muteCard, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(10) })
+
             // 排障提示卡片
             val tipCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL

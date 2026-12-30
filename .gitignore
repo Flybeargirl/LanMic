@@ -13,6 +13,7 @@ android-client/*.keystore
 # Local builds & helper tools
 dist/
 .tools/
+LanMic-v1.2.0-Archive/
 .idea/
 .vscode/
 .DS_Store

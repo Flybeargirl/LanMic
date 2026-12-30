@@ -10,8 +10,9 @@ android-client/local.properties
 android-client/*.jks
 android-client/*.keystore
 
-# Local builds
+# Local builds & helper tools
 dist/
+.tools/
 .idea/
 .vscode/
 .DS_Store

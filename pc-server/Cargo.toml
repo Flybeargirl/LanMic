@@ -1,7 +1,8 @@
 [package]
 name = "lanmic-server"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
+authors = ["BiuBiu"]
 description = "Lightweight zero-pairing LAN wireless microphone server for Windows"
 
 [dependencies]

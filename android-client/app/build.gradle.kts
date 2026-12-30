@@ -11,8 +11,8 @@ android {
         applicationId = "com.lanmic.app"
         minSdk = 30
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     val ksPath = System.getenv("KEYSTORE_PATH")
@@ -31,7 +31,6 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // 若未配置正式签名密钥，自动回退 debug 签名确保云端产物可直接安装
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -50,5 +49,5 @@ android {
 }
 
 dependencies {
-    // 零第三方依赖：纯原生 Android SDK + Kotlin，Release APK < 1 MB
+    // 零第三方依赖：纯原生 Android SDK + Kotlin，极致轻便
 }

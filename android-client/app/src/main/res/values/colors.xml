@@ -1,6 +1,6 @@
 <resources>
-    <color name="bg_dark">#0F141A</color>
-    <color name="surface_dark">#18202A</color>
+    <color name="bg_dark">#0D1117</color>
+    <color name="surface_dark">#161D26</color>
     <color name="emerald">#10B981</color>
     <color name="amber">#F59E0B</color>
     <color name="text_primary">#F1F5F9</color>

@@ -4,25 +4,43 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.View
 import kotlin.math.min
 
+/**
+ * 极简居中大圆形麦克风按钮 + 实时音量电平呼吸光环（自适应多主题）
+ */
 class LevelRingView(context: Context) : View(context) {
+    private var theme: AppTheme = ThemeManager.current(context)
     private var active = false
     private var level = 0f
     private var smoothLevel = 0f
 
     private val corePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 3f
+    }
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val micFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val micStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#F1F5F9")
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
     private val subTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#CBD5E1")
         textAlign = Paint.Align.CENTER
+    }
+    private val ovalRect = RectF()
+
+    fun applyTheme(newTheme: AppTheme) {
+        theme = newTheme
+        invalidate()
     }
 
     fun setState(isActive: Boolean, audioLevel: Float = 0f) {
@@ -32,6 +50,9 @@ class LevelRingView(context: Context) : View(context) {
         invalidate()
     }
 
+    private fun withAlpha(color: Int, alpha: Int): Int =
+        Color.argb(alpha.coerceIn(0, 255), Color.red(color), Color.green(color), Color.blue(color))
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val cx = width / 2f
@@ -39,27 +60,61 @@ class LevelRingView(context: Context) : View(context) {
         val baseRadius = min(width, height) * 0.30f
 
         if (active) {
-            val pulse1 = baseRadius * (1.12f + smoothLevel * 0.45f)
-            val pulse2 = baseRadius * (1.26f + smoothLevel * 0.72f)
-            ringPaint.color = Color.argb(42, 16, 185, 129)
+            val pulse1 = baseRadius * (1.13f + smoothLevel * 0.44f)
+            val pulse2 = baseRadius * (1.27f + smoothLevel * 0.72f)
+            ringPaint.color = withAlpha(theme.accent, 34)
             canvas.drawCircle(cx, cy, pulse2, ringPaint)
-            ringPaint.color = Color.argb(78, 16, 185, 129)
+            ringPaint.color = withAlpha(theme.accent, 68)
             canvas.drawCircle(cx, cy, pulse1, ringPaint)
-            corePaint.color = Color.parseColor("#10B981")
+
+            corePaint.color = theme.accent
+            canvas.drawCircle(cx, cy, baseRadius, corePaint)
+
+            drawMicIcon(canvas, cx, cy - baseRadius * 0.25f, baseRadius * 0.27f, Color.WHITE, withAlpha(Color.WHITE, 235))
+            textPaint.color = Color.WHITE
+            subTextPaint.color = withAlpha(Color.WHITE, 215)
         } else {
-            ringPaint.color = Color.argb(35, 148, 163, 184)
-            canvas.drawCircle(cx, cy, baseRadius * 1.12f, ringPaint)
-            corePaint.color = Color.parseColor("#1E293B")
+            ringPaint.color = withAlpha(theme.accent, if (theme.isLight) 24 else 22)
+            canvas.drawCircle(cx, cy, baseRadius * 1.13f, ringPaint)
+
+            corePaint.color = theme.idleCore
+            canvas.drawCircle(cx, cy, baseRadius, corePaint)
+            borderPaint.color = theme.border
+            canvas.drawCircle(cx, cy, baseRadius, borderPaint)
+
+            drawMicIcon(canvas, cx, cy - baseRadius * 0.25f, baseRadius * 0.27f, theme.accent, theme.textPrimary)
+            textPaint.color = theme.textPrimary
+            subTextPaint.color = theme.textSecondary
         }
 
-        canvas.drawCircle(cx, cy, baseRadius, corePaint)
-
-        textPaint.textSize = baseRadius * 0.28f
-        subTextPaint.textSize = baseRadius * 0.14f
+        textPaint.textSize = baseRadius * 0.23f
+        subTextPaint.textSize = baseRadius * 0.125f
 
         val mainLabel = if (active) "收音中" else "点击说话"
         val subLabel = if (active) "点击停止" else "即点即连"
-        canvas.drawText(mainLabel, cx, cy + textPaint.textSize * 0.15f, textPaint)
-        canvas.drawText(subLabel, cx, cy + baseRadius * 0.42f, subTextPaint)
+        canvas.drawText(mainLabel, cx, cy + baseRadius * 0.27f, textPaint)
+        canvas.drawText(subLabel, cx, cy + baseRadius * 0.50f, subTextPaint)
+    }
+
+    private fun drawMicIcon(canvas: Canvas, cx: Float, cy: Float, r: Float, capColor: Int, frameColor: Int) {
+        micFillPaint.color = capColor
+        micStrokePaint.color = frameColor
+        micStrokePaint.strokeWidth = r * 0.15f
+
+        val capW = r * 0.56f
+        val capH = r * 0.94f
+        val capTop = cy - capH * 0.58f
+        ovalRect.set(cx - capW / 2f, capTop, cx + capW / 2f, capTop + capH)
+        canvas.drawRoundRect(ovalRect, capW / 2f, capW / 2f, micFillPaint)
+
+        val arcR = r * 0.52f
+        val arcCy = capTop + capH - capW / 2f
+        ovalRect.set(cx - arcR, arcCy - arcR, cx + arcR, arcCy + arcR)
+        canvas.drawArc(ovalRect, 0f, 180f, false, micStrokePaint)
+
+        val stemTop = arcCy + arcR
+        val stemBot = stemTop + r * 0.30f
+        canvas.drawLine(cx, stemTop, cx, stemBot, micStrokePaint)
+        canvas.drawLine(cx - r * 0.36f, stemBot, cx + r * 0.36f, stemBot, micStrokePaint)
     }
 }

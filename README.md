@@ -1,25 +1,121 @@
+<div align="center">
+
+<img src="assets/showcase/banner_hero.png" alt="LanMic Banner" width="100%"/>
+
 # LanMic
 
-极简、轻量、零配对的局域网手机无线麦克风（Windows + Android）。
+**极简、零配对、轻量级局域网无线麦克风（Windows + Android）**
 
-> 电脑端开机自启常驻托盘，手机端点一下即直接对电脑说话；无需 ADB 无线调试，无需配对码，无需双端反复确认。
+`v1.1.0` · `Developed by BiuBiu` · `MIT Open Source`
 
-## 核心特性
-- **反向常驻架构**：电脑端固定作为服务端常驻托盘，手机端主动即点即连。
-- **局域网自动发现**：同 Wi-Fi 下自动发现电脑，免手动核对 IP（亦支持手动填 IP 兜底）。
-- **极致轻便**：Windows 端 Rust 单文件（约 2~3 MB，零依赖）；Android 端纯原生 Kotlin（零重型库，Release APK < 1 MB，适配 Android 11 ~ 17）。
-- **长时间稳定挂机**：UDP 10ms 裸流 + 动态防延迟水位 + Android 前台麦克风服务 + 低延迟 Wi-Fi 锁。
-- **下拉快捷开关**：支持 Android 下拉通知栏 Quick Settings 磁贴，不打开 App 也能一键开关。
+[![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011%20(x64)-0F172A?style=flat-square&logo=windows)](https://github.com/Flybeargirl/LanMic/releases)
+[![Android](https://img.shields.io/badge/Android-11%20–%2017%20(API%2030%2B)-10B981?style=flat-square&logo=android)](https://github.com/Flybeargirl/LanMic/releases)
+[![License](https://img.shields.io/badge/License-MIT-3B82F6?style=flat-square)](LICENSE)
 
-## 云端编译（GitHub Actions）
-本项目已配置 `.github/workflows/build.yml`：
-1. 推送到 GitHub `main` 分支后，在仓库 **Actions** 页面自动并行编译 `LanMic-Android.apk` 与 `LanMic-Server-Windows-x64.exe`，可直接下载 Artifacts。
-2. 推送版本标签（如 `git tag v1.0.0 && git push origin v1.0.0`）将自动创建 GitHub Release 并附带安装包。
-3. 如需使用自定义正式签名密钥签名 APK，在仓库 `Settings -> Secrets and variables -> Actions` 中添加 `KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD` 即可（未配置时默认使用 debug 签名，仍可直接安装使用）。
+</div>
 
-## 使用前准备
-1. **Windows 端**：安装免费虚拟声卡 [VB-CABLE](https://vb-audio.com/Cable/)，在 Windows 声音设置将默认录音设备设为 `CABLE Output`；管理员运行一次 `firewall_setup.bat` 放行 UDP `19876/19877`；运行 `LanMic-Server-Windows-x64.exe` 并右键托盘勾选 **开机自动启动**。
-2. **Android 端**：安装 `LanMic-Android.apk`，授予录音与通知权限，点击页面底部提示设为“电池无限制”即可。
+---
 
-## License
-MIT
+## 项目简介
+
+**LanMic** 是一款把 Android 手机直接变成 Windows 电脑无线麦克风的开源工具。
+
+它的核心目标只有一个：**在同一局域网下，彻底省去繁琐的配对码、IP 核对与 ADB 无线调试，让电脑开机静默待机，手机点一下即可直接开口说话。**
+
+---
+
+## 开发背景与演进过程
+
+市面上将手机用作电脑麦克风的软件主要存在两类体验痛点：
+
+1. **连接方向倒置（以传统工具 WO Mic 为代表）**：将手机作为服务端、电脑作为客户端。每次使用时必须先在手机端打开 App 并点击运行，再切回电脑端核对 IP 并点击连接，双端操作割裂且繁琐。
+2. **过度依赖 ADB 无线调试**：部分免装 App 方案依赖安卓开发者选项与无线调试端口，手机重启、Wi-Fi 波动或系统休眠极易导致端口重置掉线，无法做到“稳定挂机直到电脑关机”。
+
+因此，**LanMic** 在架构设计之初就确立了**反向常驻 + 纯原生零依赖**的路线：
+
+* **v1.0.0（核心验证版）**：用 Rust 实现 600 KB 级 Windows 单文件托盘服务端，用纯原生 Kotlin（零第三方 UI 库）实现 47 KB 级 Android 客户端；通过局域网 UDP 广播自动发现与 10ms 低延迟 PCM 推流跑通双端闭环，并接入 GitHub Actions 全云端自动编译。
+* **v1.1.0（视觉与体验打磨版）**：重构手机端视觉层级，新增 4 套克制主题（含浅色模式）、右上角低存在感菜单（内含主题切换、默认免配置设置、使用说明与关于页）、底部署名与系统版本标注；升级 Android 14–17 下拉磁贴后台拉起兜底逻辑；完善 Windows 托盘关于子菜单与防火墙规则兼容性。
+
+---
+
+## 核心优势
+
+* **一点即说，全程零配对**：电脑端开机静默常驻托盘，手机端通过局域网 UDP 广播自动发现电脑，记住目标后点开 App（或下拉通知栏磁贴）立即收音。
+* **极致轻便，零运行环境依赖**：
+  * Windows 服务端：Rust 原生编译单文件 `.exe`（约 **600 KB**），无需安装 Python / Java / .NET / Electron。
+  * Android 客户端：零第三方重型依赖，Release APK 体积仅约 **50 KB**，冷启动毫秒级响应。
+* **长时间稳定不断流**：
+  * 手机端挂载 `FOREGROUND_SERVICE_MICROPHONE` 前台服务 + `PARTIAL_WAKE_LOCK` + `WIFI_MODE_FULL_LOW_LATENCY` 低延迟 Wi-Fi 锁，息屏挂机不掉线。
+  * 电脑端内置动态环形缓冲水位控制（防延迟越积越慢）与自动线性重采样（防 44.1kHz / 48kHz 变调）。
+* **克制美观的极简界面**：内置 4 套高对比度主题，实时呼吸音量光环，所有说明与设置收纳在右上角隐藏式菜单内，不干扰日常一键使用。
+
+---
+
+## 架构原理与工作流
+
+<img src="assets/showcase/workflow_diagram.png" alt="LanMic Architecture Workflow" width="100%"/>
+
+---
+
+## 多主题界面预览
+
+<img src="assets/showcase/themes_showcase.png" alt="LanMic Themes Showcase" width="100%"/>
+
+内置 4 套主题，点击右上角菜单即可即时切换（无需重启应用）：
+* **曜石翠绿（Obsidian Emerald）**：默认深色主题，高对比度青翠收音态。
+* **午夜冰蓝（Midnight Cyan）**：深海蓝底色搭配冰青光环，冷静耐看。
+* **暖金录音棚（Amber Studio）**：炭褐暖色调搭配琥珀指示色，夜间护眼。
+* **极简雾白（Minimal Light）**：纯净浅色主题，自动适配浅色系统状态栏与导航栏。
+
+---
+
+## 适用场景与适用范围
+
+| 适用场景 | 说明 |
+| :--- | :--- |
+| **电脑语音输入与 AI 对话** | 台式机无外接麦克风时，直接用手机高灵敏度麦克风向电脑输入法或 AI 助手口述内容 |
+| **远程会议与语音通话** | 适配微信、腾讯会议、Zoom、Discord 等所有支持系统默认麦克风的桌面软件 |
+| **录屏配音与轻量直播** | 在 OBS Studio、剪映等软件中将音频输入源选为 `CABLE Output` 即可直录 |
+
+### 适用范围与系统支持
+
+| 平台 | 支持版本 | 依赖要求 |
+| :--- | :--- | :--- |
+| **Windows 服务端** | Windows 10 / Windows 11（64 位 x64） | 需安装免费虚拟声卡驱动 [VB-CABLE](https://vb-audio.com/Cable/) |
+| **Android 客户端** | Android 11 – Android 17（API 30+） | 无需 Root、无需开启开发者模式或无线调试 |
+| **网络环境** | 同一局域网 Wi-Fi（路由器未开启 AP 隔离） | 放行电脑入站 UDP `19876` 与 `19877` 端口 |
+
+---
+
+## 快速上手（使用说明）
+
+### 第一步：准备 Windows 电脑端（仅首次配置一次）
+1. 下载并安装免费虚拟声卡驱动 [VB-CABLE Virtual Audio Device](https://vb-audio.com/Cable/)（解压后以管理员身份运行 `VBCABLE_Setup_x64.exe` 安装并重启电脑）。
+2. 打开 Windows 声音设置：
+   * **输出（播放）**：切回你原本的音箱或耳机（避免被 VB-CABLE 抢占导致电脑无声）。
+   * **输入（录制）**：将 `CABLE Output` 设为**默认设备**和**默认通信设备**。
+   * *提示*：如果此前安装过 WO Mic 等虚拟麦克风，建议在声音控制面板的“录制”页将其禁用，防止抢占通道。
+3. 右键以**管理员身份**运行 `firewall_setup.bat`，一键放行 UDP `19876` 和 `19877` 端口。
+4. 运行 `LanMic-Server-Windows-x64.exe`，任务栏右下角出现灰色麦克风图标；右键托盘可勾选 **开机自动启动** 及切换音量增益（`100% / 125% / 150%`）。
+
+### 第二步：安装 Android 手机端
+1. 安装 `LanMic-Android.apk`，首次打开授予录音与通知权限。
+2. 点击界面底部提示（或进入右上角菜单 → 基础设置），将 LanMic 设为**电池无限制**，并在系统多任务界面为应用加锁。
+3. 同一 Wi-Fi 下应用将自动发现电脑并进入收音态，电脑托盘同步变为**绿色**，直接开口说话即可。
+4. *进阶快捷方式*：下拉手机通知栏，编辑快捷开关添加 **LanMic** 磁贴，日常无需打开 App 也能一键启停。
+
+---
+
+## 云端编译与二次开发（GitHub Actions）
+
+本项目内置完整 CI/CD 流水线（`.github/workflows/build.yml`），本地无需安装 Rust 或 Android SDK：
+* 推送代码至 `main` 分支，GitHub Actions 自动并行编译 `LanMic-Android.apk` 与 `LanMic-Server-Windows-x64.exe`。
+* 推送版本标签（如 `git tag v1.1.0 && git push origin v1.1.0`）自动发布 GitHub Release 并挂载双端产物。
+* 详细二进制通信协议见 [ARCHITECTURE.md](ARCHITECTURE.md)，版本记录见 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
+## 关于与协议
+
+* **Project Developed by BiuBiu**
+* 本项目基于 [MIT License](LICENSE) 开源，欢迎自由使用、反馈与二次开发。

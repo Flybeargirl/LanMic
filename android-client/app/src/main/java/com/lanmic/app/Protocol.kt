@@ -1,6 +1,11 @@
 package com.lanmic.app
 
 object Protocol {
+    const val APP_VERSION = "v1.1.0"
+    const val AUTHOR_CREDIT = "Developed by BiuBiu"
+    const val SUPPORTED_OS = "Android 11–17 · Windows 10/11 (x64)"
+    const val REPO_URL = "https://github.com/Flybeargirl/LanMic"
+
     const val AUDIO_PORT = 19876
     const val DISCOVERY_PORT = 19877
     const val SAMPLE_RATE = 48000

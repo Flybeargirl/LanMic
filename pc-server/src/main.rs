@@ -6,12 +6,16 @@ mod net;
 
 use ringbuf::traits::Split;
 use ringbuf::HeapRb;
+use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
-use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tray_icon::{Icon, TrayIconBuilder};
+
+const APP_VERSION: &str = "v1.1.0";
+const REPO_URL: &str = "https://github.com/Flybeargirl/LanMic";
 
 const ICON_IDLE_BYTES: &[u8] = include_bytes!("../assets/tray_idle.png");
 const ICON_ACTIVE_BYTES: &[u8] = include_bytes!("../assets/tray_active.png");
@@ -25,6 +29,10 @@ fn load_icon(bytes: &[u8]) -> Icon {
     Icon::from_rgba(img.into_raw(), w, h).expect("创建托盘图标失败")
 }
 
+fn open_url(url: &str) {
+    let _ = Command::new("cmd").args(["/C", "start", "", url]).spawn();
+}
+
 fn main() {
     let event_loop = EventLoopBuilder::new().build();
 
@@ -32,7 +40,6 @@ fn main() {
     let icon_active = load_icon(ICON_ACTIVE_BYTES);
     let icon_error = load_icon(ICON_ERROR_BYTES);
 
-    // 200ms 环形音频缓冲（48kHz * 0.2s = 9600 采样点）
     let rb = HeapRb::<i16>::new(9600);
     let (prod, cons) = rb.split();
 
@@ -67,6 +74,19 @@ fn main() {
     let gain_150 = CheckMenuItem::new("音量增益 150%", true, false, None);
 
     let item_autostart = CheckMenuItem::new("开机自动启动", true, autostart::is_enabled(), None);
+
+    // 关于子菜单（保持主托盘菜单简洁克制）
+    let about_menu = Submenu::new(format!("关于 LanMic {}", APP_VERSION), true);
+    let item_author = MenuItem::new("Developed by BiuBiu", false, None);
+    let item_sys = MenuItem::new("适用系统: Windows 10/11 (x64) · Android 11–17", false, None);
+    let item_license = MenuItem::new("开源协议: MIT License", false, None);
+    let item_repo = MenuItem::new("打开项目主页 (GitHub)", true, None);
+    let _ = about_menu.append(&item_author);
+    let _ = about_menu.append(&item_sys);
+    let _ = about_menu.append(&item_license);
+    let _ = about_menu.append(&PredefinedMenuItem::separator());
+    let _ = about_menu.append(&item_repo);
+
     let item_quit = MenuItem::new("退出 LanMic", true, None);
 
     let _ = menu.append(&item_status);
@@ -78,12 +98,13 @@ fn main() {
     let _ = menu.append(&gain_150);
     let _ = menu.append(&PredefinedMenuItem::separator());
     let _ = menu.append(&item_autostart);
+    let _ = menu.append(&about_menu);
     let _ = menu.append(&item_quit);
 
     let initial_icon = if has_audio { icon_idle.clone() } else { icon_error.clone() };
     let tray_icon = TrayIconBuilder::new()
         .with_menu(Box::new(menu))
-        .with_tooltip("LanMic - 等待手机连接")
+        .with_tooltip(format!("LanMic {} - 等待手机连接", APP_VERSION))
         .with_icon(initial_icon)
         .build()
         .expect("创建系统托盘失败");
@@ -101,6 +122,8 @@ fn main() {
             if ev.id == item_quit.id() {
                 *control_flow = ControlFlow::Exit;
                 return;
+            } else if ev.id == item_repo.id() {
+                open_url(REPO_URL);
             } else if ev.id == item_autostart.id() {
                 let target = item_autostart.is_checked();
                 let _ = autostart::set_enabled(target);
@@ -131,11 +154,11 @@ fn main() {
                         let _ = tray_icon.set_icon(Some(icon_active.clone()));
                         let txt = format!("状态: 收音中 ({})", st.client_ip);
                         item_status.set_text(&txt);
-                        let _ = tray_icon.set_tooltip(Some(format!("LanMic - 收音中 ({})", st.client_ip)));
+                        let _ = tray_icon.set_tooltip(Some(format!("LanMic {} - 收音中 ({})", APP_VERSION, st.client_ip)));
                     } else {
                         let _ = tray_icon.set_icon(Some(icon_idle.clone()));
                         item_status.set_text("状态: 待机中 (等待手机)");
-                        let _ = tray_icon.set_tooltip(Some("LanMic - 等待手机连接"));
+                        let _ = tray_icon.set_tooltip(Some(format!("LanMic {} - 等待手机连接", APP_VERSION)));
                     }
                 }
             }

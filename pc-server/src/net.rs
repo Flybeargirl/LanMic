@@ -38,7 +38,7 @@ pub fn spawn_discovery_responder() {
 
         let clean_name = host_name.replace('"', "").replace('\\', "");
         let reply = format!(
-            "{{\"name\":\"{}\",\"port\":{},\"sample_rate\":48000,\"version\":\"1.0.0\"}}",
+            "{{\"name\":\"{}\",\"port\":{},\"sample_rate\":48000,\"version\":\"1.1.0\"}}",
             clean_name, AUDIO_PORT
         );
 
@@ -84,7 +84,6 @@ pub fn spawn_audio_receiver(
                             }
                             last_seq = seq;
 
-                            // 环形缓冲总容量 9600 (200ms)；当空位不足 3840 (堆积 > 120ms) 时跳过本帧防延迟累加
                             if prod.vacant_len() >= 3840 {
                                 for chunk in buf[8..len].chunks_exact(2) {
                                     let sample = i16::from_le_bytes([chunk[0], chunk[1]]);

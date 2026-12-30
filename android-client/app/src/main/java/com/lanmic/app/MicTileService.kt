@@ -11,7 +11,6 @@ import android.service.quicksettings.TileService
 
 /**
  * 下拉控制中心快捷磁贴：兼容 Android 11–17
- * 当 Android 14+ 系统限制后台直接拉起麦克风前台服务时，自动唤醒主界面立即开启收音
  */
 class MicTileService : TileService() {
 
@@ -40,7 +39,6 @@ class MicTileService : TileService() {
                 syncTile()
                 return
             } catch (_: Exception) {
-                // Android 14+ 退后台启动 microphone FGS 受限时，走下方唤醒兜底
             }
         }
 

@@ -9,12 +9,20 @@ import android.graphics.Typeface
 import android.view.View
 import kotlin.math.min
 
+enum class MicVisualState {
+    IDLE,
+    CONNECTING,
+    STREAMING,
+    MUTED,
+    PC_OFFLINE
+}
+
 /**
- * 极简居中大圆形麦克风按钮 + 实时音量电平呼吸光环（自适应多主题）
+ * 极简居中大圆形麦克风按钮 + 实时音量电平呼吸光环（自适应深浅四主题与在线状态）
  */
 class LevelRingView(context: Context) : View(context) {
     private var theme: AppTheme = ThemeManager.current(context)
-    private var active = false
+    private var state: MicVisualState = MicVisualState.IDLE
     private var level = 0f
     private var smoothLevel = 0f
 
@@ -38,14 +46,18 @@ class LevelRingView(context: Context) : View(context) {
     }
     private val ovalRect = RectF()
 
+    init {
+        isForceDarkAllowed = false
+    }
+
     fun applyTheme(newTheme: AppTheme) {
         theme = newTheme
         invalidate()
     }
 
-    fun setState(isActive: Boolean, audioLevel: Float = 0f) {
-        active = isActive
-        level = audioLevel.coerceIn(0f, 1f)
+    fun setState(newState: MicVisualState, audioLevel: Float = 0f) {
+        state = newState
+        level = if (newState == MicVisualState.STREAMING) audioLevel.coerceIn(0f, 1f) else 0f
         smoothLevel = smoothLevel * 0.65f + level * 0.35f
         invalidate()
     }
@@ -57,46 +69,80 @@ class LevelRingView(context: Context) : View(context) {
         super.onDraw(canvas)
         val cx = width / 2f
         val cy = height / 2f
-        val baseRadius = min(width, height) * 0.30f
+        val baseRadius = min(width, height) * 0.31f
 
-        if (active) {
-            val pulse1 = baseRadius * (1.13f + smoothLevel * 0.44f)
-            val pulse2 = baseRadius * (1.27f + smoothLevel * 0.72f)
-            ringPaint.color = withAlpha(theme.accent, 34)
-            canvas.drawCircle(cx, cy, pulse2, ringPaint)
-            ringPaint.color = withAlpha(theme.accent, 68)
-            canvas.drawCircle(cx, cy, pulse1, ringPaint)
+        when (state) {
+            MicVisualState.STREAMING, MicVisualState.CONNECTING -> {
+                val pulse1 = baseRadius * (1.13f + smoothLevel * 0.44f)
+                val pulse2 = baseRadius * (1.27f + smoothLevel * 0.72f)
+                ringPaint.color = withAlpha(theme.accent, if (theme.isLight) 30 else 36)
+                canvas.drawCircle(cx, cy, pulse2, ringPaint)
+                ringPaint.color = withAlpha(theme.accent, if (theme.isLight) 56 else 70)
+                canvas.drawCircle(cx, cy, pulse1, ringPaint)
 
-            corePaint.color = theme.accent
-            canvas.drawCircle(cx, cy, baseRadius, corePaint)
+                corePaint.color = theme.accent
+                canvas.drawCircle(cx, cy, baseRadius, corePaint)
 
-            drawMicIcon(canvas, cx, cy - baseRadius * 0.25f, baseRadius * 0.27f, Color.WHITE, withAlpha(Color.WHITE, 235))
-            textPaint.color = Color.WHITE
-            subTextPaint.color = withAlpha(Color.WHITE, 215)
-        } else {
-            ringPaint.color = withAlpha(theme.accent, if (theme.isLight) 24 else 22)
-            canvas.drawCircle(cx, cy, baseRadius * 1.13f, ringPaint)
+                drawMicIcon(canvas, cx, cy - baseRadius * 0.25f, baseRadius * 0.27f, Color.WHITE, withAlpha(Color.WHITE, 235), slash = false)
+                textPaint.color = Color.WHITE
+                subTextPaint.color = withAlpha(Color.WHITE, 215)
+            }
+            MicVisualState.MUTED -> {
+                ringPaint.color = withAlpha(theme.warning, 26)
+                canvas.drawCircle(cx, cy, baseRadius * 1.14f, ringPaint)
 
-            corePaint.color = theme.idleCore
-            canvas.drawCircle(cx, cy, baseRadius, corePaint)
-            borderPaint.color = theme.border
-            canvas.drawCircle(cx, cy, baseRadius, borderPaint)
+                corePaint.color = theme.idleCore
+                canvas.drawCircle(cx, cy, baseRadius, corePaint)
+                borderPaint.color = withAlpha(theme.warning, 190)
+                canvas.drawCircle(cx, cy, baseRadius, borderPaint)
 
-            drawMicIcon(canvas, cx, cy - baseRadius * 0.25f, baseRadius * 0.27f, theme.accent, theme.textPrimary)
-            textPaint.color = theme.textPrimary
-            subTextPaint.color = theme.textSecondary
+                drawMicIcon(canvas, cx, cy - baseRadius * 0.25f, baseRadius * 0.27f, theme.warning, theme.textPrimary, slash = true)
+                textPaint.color = theme.textPrimary
+                subTextPaint.color = theme.warning
+            }
+            MicVisualState.PC_OFFLINE -> {
+                ringPaint.color = withAlpha(theme.warning, 24)
+                canvas.drawCircle(cx, cy, baseRadius * 1.16f, ringPaint)
+
+                corePaint.color = theme.idleCore
+                canvas.drawCircle(cx, cy, baseRadius, corePaint)
+                borderPaint.color = withAlpha(theme.warning, 170)
+                canvas.drawCircle(cx, cy, baseRadius, borderPaint)
+
+                drawMicIcon(canvas, cx, cy - baseRadius * 0.25f, baseRadius * 0.27f, theme.warning, theme.textSecondary, slash = false)
+                textPaint.color = theme.textPrimary
+                subTextPaint.color = theme.warning
+            }
+            MicVisualState.IDLE -> {
+                ringPaint.color = withAlpha(theme.accent, if (theme.isLight) 24 else 22)
+                canvas.drawCircle(cx, cy, baseRadius * 1.13f, ringPaint)
+
+                corePaint.color = theme.idleCore
+                canvas.drawCircle(cx, cy, baseRadius, corePaint)
+                borderPaint.color = theme.border
+                canvas.drawCircle(cx, cy, baseRadius, borderPaint)
+
+                drawMicIcon(canvas, cx, cy - baseRadius * 0.25f, baseRadius * 0.27f, theme.accent, theme.textPrimary, slash = false)
+                textPaint.color = theme.textPrimary
+                subTextPaint.color = theme.textSecondary
+            }
         }
 
-        textPaint.textSize = baseRadius * 0.23f
+        textPaint.textSize = baseRadius * 0.225f
         subTextPaint.textSize = baseRadius * 0.125f
 
-        val mainLabel = if (active) "收音中" else "点击说话"
-        val subLabel = if (active) "点击停止" else "即点即连"
+        val (mainLabel, subLabel) = when (state) {
+            MicVisualState.STREAMING -> "收音中" to "点击停止"
+            MicVisualState.CONNECTING -> "连接中" to "正在握手电脑"
+            MicVisualState.MUTED -> "已静音" to "点击停止服务"
+            MicVisualState.PC_OFFLINE -> "等待电脑" to "自动重连中"
+            MicVisualState.IDLE -> "点击说话" to "即点即连"
+        }
         canvas.drawText(mainLabel, cx, cy + baseRadius * 0.27f, textPaint)
         canvas.drawText(subLabel, cx, cy + baseRadius * 0.50f, subTextPaint)
     }
 
-    private fun drawMicIcon(canvas: Canvas, cx: Float, cy: Float, r: Float, capColor: Int, frameColor: Int) {
+    private fun drawMicIcon(canvas: Canvas, cx: Float, cy: Float, r: Float, capColor: Int, frameColor: Int, slash: Boolean) {
         micFillPaint.color = capColor
         micStrokePaint.color = frameColor
         micStrokePaint.strokeWidth = r * 0.15f
@@ -116,5 +162,11 @@ class LevelRingView(context: Context) : View(context) {
         val stemBot = stemTop + r * 0.30f
         canvas.drawLine(cx, stemTop, cx, stemBot, micStrokePaint)
         canvas.drawLine(cx - r * 0.36f, stemBot, cx + r * 0.36f, stemBot, micStrokePaint)
+
+        if (slash) {
+            micStrokePaint.color = capColor
+            micStrokePaint.strokeWidth = r * 0.16f
+            canvas.drawLine(cx - r * 0.65f, cy - r * 0.65f, cx + r * 0.65f, cy + r * 0.65f, micStrokePaint)
+        }
     }
 }

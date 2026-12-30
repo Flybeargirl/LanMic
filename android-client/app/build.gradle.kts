@@ -11,8 +11,8 @@ android {
         applicationId = "com.lanmic.app"
         minSdk = 30
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
     }
 
     val ksPath = System.getenv("KEYSTORE_PATH")
@@ -49,5 +49,5 @@ android {
 }
 
 dependencies {
-    // 零第三方依赖：纯原生 Android SDK + Kotlin，极致轻便
+    // 零第三方依赖：纯原生 Android SDK + Kotlin，极致轻便稳定
 }

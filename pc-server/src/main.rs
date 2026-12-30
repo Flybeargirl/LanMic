@@ -14,8 +14,9 @@ use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tray_icon::{Icon, TrayIconBuilder};
 
-const APP_VERSION: &str = "v1.1.0";
+const APP_VERSION: &str = "v1.2.0";
 const REPO_URL: &str = "https://github.com/Flybeargirl/LanMic";
+const VBCABLE_URL: &str = "https://vb-audio.com/Cable/";
 
 const ICON_IDLE_BYTES: &[u8] = include_bytes!("../assets/tray_idle.png");
 const ICON_ACTIVE_BYTES: &[u8] = include_bytes!("../assets/tray_active.png");
@@ -31,6 +32,10 @@ fn load_icon(bytes: &[u8]) -> Icon {
 
 fn open_url(url: &str) {
     let _ = Command::new("cmd").args(["/C", "start", "", url]).spawn();
+}
+
+fn open_recording_devices() {
+    let _ = Command::new("control").arg("mmsys.cpl,,1").spawn();
 }
 
 fn main() {
@@ -74,8 +79,9 @@ fn main() {
     let gain_150 = CheckMenuItem::new("音量增益 150%", true, false, None);
 
     let item_autostart = CheckMenuItem::new("开机自动启动", true, autostart::is_enabled(), None);
+    let item_sound_panel = MenuItem::new("打开系统录音设备设置", true, None);
+    let item_vbcable = MenuItem::new("下载 VB-CABLE 虚拟声卡", true, None);
 
-    // 关于子菜单（保持主托盘菜单简洁克制）
     let about_menu = Submenu::new(format!("关于 LanMic {}", APP_VERSION), true);
     let item_author = MenuItem::new("Developed by BiuBiu", false, None);
     let item_sys = MenuItem::new("适用系统: Windows 10/11 (x64) · Android 11–17", false, None);
@@ -98,6 +104,10 @@ fn main() {
     let _ = menu.append(&gain_150);
     let _ = menu.append(&PredefinedMenuItem::separator());
     let _ = menu.append(&item_autostart);
+    let _ = menu.append(&item_sound_panel);
+    if !has_audio {
+        let _ = menu.append(&item_vbcable);
+    }
     let _ = menu.append(&about_menu);
     let _ = menu.append(&item_quit);
 
@@ -110,7 +120,7 @@ fn main() {
         .expect("创建系统托盘失败");
 
     let menu_rx = MenuEvent::receiver();
-    let mut last_connected = false;
+    let mut last_visual: (bool, bool, String) = (false, false, String::new());
     let mut last_ui_tick = Instant::now();
 
     let _audio_guard = audio_res;
@@ -124,6 +134,10 @@ fn main() {
                 return;
             } else if ev.id == item_repo.id() {
                 open_url(REPO_URL);
+            } else if ev.id == item_vbcable.id() {
+                open_url(VBCABLE_URL);
+            } else if ev.id == item_sound_panel.id() {
+                open_recording_devices();
             } else if ev.id == item_autostart.id() {
                 let target = item_autostart.is_checked();
                 let _ = autostart::set_enabled(target);
@@ -148,13 +162,19 @@ fn main() {
         if has_audio && last_ui_tick.elapsed() >= Duration::from_millis(300) {
             last_ui_tick = Instant::now();
             if let Ok(st) = conn_state.lock() {
-                if st.connected != last_connected {
-                    last_connected = st.connected;
-                    if st.connected {
+                let cur = (st.connected, st.muted, st.client_ip.clone());
+                if cur != last_visual {
+                    last_visual = cur;
+                    if st.connected && !st.muted {
                         let _ = tray_icon.set_icon(Some(icon_active.clone()));
                         let txt = format!("状态: 收音中 ({})", st.client_ip);
                         item_status.set_text(&txt);
                         let _ = tray_icon.set_tooltip(Some(format!("LanMic {} - 收音中 ({})", APP_VERSION, st.client_ip)));
+                    } else if st.connected && st.muted {
+                        let _ = tray_icon.set_icon(Some(icon_idle.clone()));
+                        let txt = format!("状态: 手机已静音 ({})", st.client_ip);
+                        item_status.set_text(&txt);
+                        let _ = tray_icon.set_tooltip(Some(format!("LanMic {} - 手机已静音 ({})", APP_VERSION, st.client_ip)));
                     } else {
                         let _ = tray_icon.set_icon(Some(icon_idle.clone()));
                         item_status.set_text("状态: 待机中 (等待手机)");
